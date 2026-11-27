@@ -66,58 +66,47 @@ class JobNotifier:
         else:
             highlights_ar = self._esc(raw_highlights)
         matching_skills = [self._esc(s) for s in (evaluation.get("matching_skills") or [])]
-        missing_skills = [self._esc(s) for s in (evaluation.get("missing_skills") or [])]
 
         priority_badge = (
-            "🔥 <b>أولوية قصوى: شركة في مجال التكنولوجيا (Tech)</b>\n"
+            "🔥 <b>أولوية قصوى — شركة Tech</b>"
             if is_tech
-            else "📊 <b>فرصة في قطاع المحاسبة (Accounting)</b>\n"
+            else "📊 <b>قطاع المحاسبة</b>"
         )
 
         meta_lines = []
         if company_industry:
             meta_lines.append(f"🏷️ <b>القطاع:</b> {company_industry}")
-        if company_location:
-            meta_lines.append(f"🏢 <b>مقر صفحة الشركة على LinkedIn:</b> {company_location}")
-        meta_lines.append(f"📍 <b>مكان الوظيفة:</b> {location}")
-        if employment_type or seniority_level:
-            emp_parts = [p for p in [employment_type, seniority_level] if p]
-            meta_lines.append(f"💼 <b>نوع الدوام والمستوى:</b> {' | '.join(emp_parts)}")
-        if posted_time:
-            meta_lines.append(f"🕒 <b>تاريخ النشر:</b> {posted_time}")
+        loc_display = location if not company_location or company_location.lower() == location.lower() else f"{location} (مقر الشركة: {company_location})"
+        meta_lines.append(f"📍 <b>المكان:</b> {loc_display}")
+        if employment_type or seniority_level or posted_time:
+            extra_parts = [p for p in [employment_type, seniority_level, posted_time] if p]
+            meta_lines.append(f"🕒 <b>التفاصيل:</b> {' • '.join(extra_parts)}")
 
-        skills_block = ""
+        skills_line = ""
         if matching_skills:
-            skills_block += f"\n✅ <b>المهارات المتطابقة:</b> {', '.join(matching_skills[:8])}"
-        if missing_skills:
-            skills_block += f"\n📝 <b>مهارات يُنصح بإبرازها/مراجعتها:</b> {', '.join(missing_skills[:5])}"
+            skills_line = f"\n✅ <b>أبرز المهارات:</b> {', '.join(matching_skills[:6])}"
 
         details_section = ""
         if highlights_ar:
-            details_section += f"\n\n📋 <b>ملخص تفاصيل ومتطلبات الوظيفة:</b>\n{highlights_ar}"
-
-        if raw_desc:
-            # إرفاق النص الأصلي كاملاً قدر الإمكان داخل حد تيليجرام
-            max_raw = 1400 if highlights_ar else 2100
-            clipped = raw_desc[:max_raw]
-            if len(raw_desc) > max_raw:
-                clipped += "\n... (بقية التفاصيل في رابط الوظيفة)"
-            details_section += f"\n\n📄 <b>النص الكامل للوصف الوظيفي:</b>\n{self._esc(clipped)}"
+            # عرض نقاط مختصرة وواضحة فقط
+            short_bullets = "\n".join(highlights_ar.splitlines()[:4])
+            details_section = f"\n\n📋 <b>ملخص التفاصيل:</b>\n{short_bullets}"
+        elif raw_desc:
+            clipped = raw_desc[:350].strip()
+            if len(raw_desc) > 350:
+                clipped += "..."
+            details_section = f"\n\n📋 <b>نبذة عن الوظيفة:</b>\n{self._esc(clipped)}"
 
         header = (
-            f"🎯 <b>فرصة وظيفية جديدة متطابقة على LinkedIn!</b>\n"
-            f"{priority_badge}"
+            f"🎯 <b>{title}</b>\n"
+            f"⭐ <b>نسبة التوافق مع الـ CV:</b> <b>{score}%</b>  |  {priority_badge}\n"
             f"━━━━━━━━━━━━━━━━━━\n"
-            f"📌 <b>اسم الوظيفة:</b> {title}\n"
             f"🏢 <b>الشركة:</b> {company}\n"
             + "\n".join(meta_lines)
-            + f"\n⭐ <b>نسبة التوافق مع الـ CV:</b> <b>{score}%</b>"
-            + skills_block
-            + f"\n\n💡 <b>تحليل التوافق مع سيرتك الذاتية:</b>\n{summary}"
+            + skills_line
+            + f"\n\n💡 <b>سبب التطابق:</b> {summary}"
             + details_section
-            + f"\n\n🔗 <b>رابط التقديم المباشر:</b>\n{self._esc(url)}\n"
-            f"━━━━━━━━━━━━━━━━━━\n"
-            f"🤖 <i>AI Job Agent • فحص فوري 24/7</i>"
+            + f"\n\n🔗 <b>رابط التقديم:</b> {self._esc(url)}"
         )
         return header
 
