@@ -599,31 +599,37 @@ class JobAgent:
                 time.sleep(30)
 
     def test_telegram(self):
-        """إرسال رسالة اختبارية إلى تيليجرام للتأكد من الإعدادات والتنسيق."""
+        """إرسال رسالة اختبارية بوظيفة محاكاة وتقييم حقيقي من Gemini للتأكد من البوت والتنسيق."""
         test_job = {
-            "title": "Senior Account Management & Customer Success Manager (تجربة)",
-            "company": "Saudi Cloud Tech Co.",
+            "title": "Senior Sales Account Manager (تجربة محاكاة)",
+            "company": "Riyadh Cloud SaaS Co.",
             "company_industry": "Software Development",
             "company_location": "Riyadh, Saudi Arabia",
             "location": "Riyadh, Saudi Arabia (Hybrid)",
             "employment_type": "Full-time",
             "seniority_level": "Mid-Senior level",
-            "posted_time": "Just now",
+            "posted_time": "2 minutes ago",
             "is_tech": True,
-            "description": "Lead key B2B SaaS accounts, manage onboarding, retention, renewals, Zoho/HubSpot CRM, and KPI dashboards.",
-            "job_url": "https://www.linkedin.com/jobs",
+            "description": (
+                "We are seeking a Senior Sales Account Manager in Riyadh to lead B2B SaaS and ERP enterprise accounts. "
+                "Responsibilities include managing full client lifecycle, onboarding, retention, renewals, pipeline forecasting "
+                "using Zoho CRM / HubSpot CRM, tracking CSAT/NPS KPIs, and mentoring account executives."
+            ),
+            "job_url": "https://www.linkedin.com/jobs/search/?keywords=Senior%20Account%20Manager&location=Riyadh%2C%20Saudi%20Arabia",
         }
-        test_eval = {
-            "match_score": 94,
-            "arabic_summary": "رسالة اختبارية تؤكد جاهزية البوت على تيليجرام بالتنسيق الكامل وأولوية شركات الـ Tech.",
-            "job_highlights_ar": "• قيادة إدارة حسابات B2B SaaS ورفع نسبة الاحتفاظ بالعملاء.\n• إدارة الـ Onboarding والـ Renewals ومتابعة مؤشرات الأداء.",
-            "matching_skills": ["Account Management", "Customer Success", "B2B SaaS", "Zoho CRM", "HubSpot CRM"],
-            "missing_skills": [],
-        }
+        profile = self.get_candidate_profile()
+        test_eval = self.matcher.evaluate_job(
+            candidate_profile=profile,
+            job_title=test_job["title"],
+            company=test_job["company"],
+            location=test_job["location"],
+            job_description=test_job["description"],
+            company_industry=test_job["company_industry"],
+        )
         msg = self.notifier.format_job_message(test_job, test_eval)
-        print("📲 جاري إرسال رسالة الاختبار إلى تيليجرام...")
+        print("📲 جاري إرسال رسالة المحاكاة إلى تيليجرام...")
         if self.notifier.send_notification(msg, job_url=test_job["job_url"]):
-            print("✅ تم إرسال رسالة الاختبار إلى تيليجرام بنجاح!")
+            print(f"✅ تم إرسال رسالة المحاكاة بنجاح! (نسبة التوافق المحسوبة: {test_eval.get('match_score')}%)")
         else:
             print("❌ تعذر الإرسال لتيليجرام، راجع TELEGRAM_BOT_TOKEN و TELEGRAM_CHAT_ID.")
 
